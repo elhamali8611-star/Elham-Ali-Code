@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deckhand — build a deck with AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.js">
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background: #121A24;
+      color: #F5F1E6;
+      font-family: 'IBM Plex Sans', sans-serif;
+      min-height: 100vh;
+      padding: 40px 24px 80px;
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      justify-content: center;
+    }
+    .wrap {
+      max-width: 1000px;
+      width: 100%;
+    }
+    .eyebrow {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #F2B93B;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .eyebrow::before {
+      content: '';
+      width: 22px;
+      height: 1px;
+      background: #F2B93B;
+      display: inline-block;
+    }
+    h1 {
+      font-family: 'Fraunces', serif;
+      font-weight: 500;
+      font-size: clamp(30px, 4.6vw, 50px);
+      line-height: 1.08;
+      margin: 0 0 14px;
+      letter-spacing: -0.01em;
+    }
+    h1 em {
+      font-style: italic;
+      color: #F2B93B;
+    }
+    .sub {
+      font-size: 15.5px;
+      color: rgba(245, 241, 230, 0.62);
+      max-width: 64ch;
+      line-height: 1.6;
+      margin: 0 0 40px;
+    }
+
+    .steps {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+    }
+    .step-pill {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 7px 12px;
+      border-radius: 99px;
+      border: 1px solid rgba(239, 232, 216, 0.14);
+      color: rgba(245, 241, 230, 0.62);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .step-pill.active {
+      background: #F2B93B;
+      color: #121A24;
+      border-color: #F2B93B;
+    }
+    .step-pill.done {
+      color: #4C8577;
+      border-color: #4C8577;
+    }
+
+    .panel {
+      background: #1B2531;
+      border: 1px solid rgba(239, 232, 216, 0.14);
+      border-radius: 6px;
+      padding: 28px 26px;
+      margin-bottom: 20px;
+      display: none;
+    }
+    .panel.active {
+      display: block;
+    }
+    .panel h2 {
+      font-family: 'Fraunces', serif;
+      font-weight: 500;
+      font-size: 20px;
+      margin: 0 0 6px;
+    }
+    .panel .hint {
+      font-size: 13px;
+      color: rgba(245, 241, 230, 0.62);
+      margin: 0 0 22px;
+      line-height: 1.5;
+    }
+
+    .field {
+      margin-bottom: 18px;
+    }
+    .field label {
+      display: block;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #4C8577;
+      margin-bottom: 7px;
+    }
+    .field .opt {
+      color: rgba(245, 241, 230, 0.5);
+      text-transform: none;
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-size: 12px;
+      letter-spacing: 0;
+      margin-left: 6px;
+    }
+    input[type="text"],
+    input[type="password"],
+    textarea,
+    select {
+      width: 100%;
+      background: #232F3D;
+      border: 1px solid rgba(239, 232, 216, 0.14);
+      border-radius: 4px;
+      color: #F5F1E6;
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-size: 15px;
+      padding: 11px 12px;
+      outline: none;
+    }
+    input:focus,
+    textarea:focus,
+    select:focus {
+      border-color: #F2B93B;
+    }
+    textarea {
+      resize: vertical;
+      min-height: 88px;
+      line-height: 1.5;
+    }
+    .row2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 600px) {
+      .row2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .upload-box {
+      border: 1px dashed rgba(239, 232, 216, 0.25);
+      border-radius: 5px;
+      padding: 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+      position: relative;
+    }
+    .upload-box:hover {
+      border-color: #F2B93B;
+    }
+    .upload-box input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .upload-box .lbl {
+      font-size: 13px;
+      color: rgba(245, 241, 230, 0.62);
+    }
+    .thumbs {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+    .thumb {
+      position: relative;
+      width: 64px;
+      height: 64px;
+      border-radius: 4px;
+      overflow: hidden;
+      border: 1px solid rgba(239, 232, 216, 0.14);
+    }
+    .thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .thumb .rm {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      background: rgba(18, 26, 36, 0.8);
+      color: #F5F1E6;
+      border: none;
+      border-radius: 3px;
+      font-size: 11px;
+      width: 16px;
+      height: 16px;
+      line-height: 16px;
+      cursor: pointer;
+      padding: 0;
+    }
+    .logo-thumb {
+      width: 64px;
+      height: 64px;
+      border-radius: 4px;
+      overflow: hidden;
+      border: 1px solid rgba(239, 232, 216, 0.14);
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .logo-thumb img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    .checkline {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: rgba(245, 241, 230, 0.62);
+      margin-top: 14px;
+    }
+    .checkline input {
+      accent-color: #F2B93B;
+    }
+
+    .tpl-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+    }
+    .tpl-card {
+      border: 2px solid rgba(239, 232, 216, 0.14);
+      border-radius: 6px;
+      padding: 14px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+      background: #1B2531;
+    }
+    .tpl-card:hover {
+      transform: translateY(-2px);
+      border-color: #F2B93B;
+    }
+    .tpl-card.selected {
+      border-color: #F2B93B;
+    }
+    .tpl-swatch {
+      height: 64px;
+      border-radius: 4px;
+      margin-bottom: 12px;
+      display: flex;
+      overflow: hidden;
+    }
+    .tpl-swatch span {
+      flex: 1;
+    }
+    .tpl-name {
+      font-family: 'Fraunces', serif;
+      font-size: 15px;
+      font-weight: 500;
+      margin-bottom: 3px;
+    }
+    .tpl-desc {
+      font-size: 12px;
+      color: rgba(245, 241, 230, 0.62);
+      line-height: 1.4;
+    }
+
+    .nav-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+    }
+    button.ghost {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      background: transparent;
+      border: 1px solid rgba(239, 232, 216, 0.14);
+      color: rgba(245, 241, 230, 0.62);
+      border-radius: 4px;
+      padding: 11px 18px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    button.ghost:hover {
+      border-color: #F5F1E6;
+      color: #F5F1E6;
+    }
+    button.build {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12.5px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      background: #F2B93B;
+      color: #121A24;
+      border: none;
+      border-radius: 4px;
+      padding: 12px 22px;
+      cursor: pointer;
+      transition: filter 0.15s;
+      font-weight: 600;
+    }
+    button.build:hover {
+      filter: brightness(1.06);
+    }
+    button.build:disabled {
+      opacity: 0.5;
+      cursor: default;
+      filter: none;
+    }
+
+    .status {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12px;
+      color: rgba(245, 241, 230, 0.62);
+      margin-top: 16px;
+      min-height: 16px;
+      line-height: 1.4;
+    }
+    .status.err {
+      color: #E1897A;
+    }
+    .status.ok {
+      color: #4C8577;
+    }
+
+    .stack {
+      margin-top: 40px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 18px;
+    }
+    .slide-card {
+      background: #1B2531;
+      border: 1px solid rgba(239, 232, 216, 0.14);
+      border-radius: 4px;
+      padding: 18px 16px 16px;
+      opacity: 0;
+      animation: rise 0.5s ease forwards;
+    }
+    .slide-card .num {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      color: #F2B93B;
+      margin-bottom: 8px;
+    }
+    .slide-card h3 {
+      font-family: 'Fraunces', serif;
+      font-weight: 500;
+      font-size: 17px;
+      margin: 0 0 10px;
+      line-height: 1.25;
+    }
+    .slide-card ul {
+      margin: 0;
+      padding-left: 16px;
+      font-size: 13px;
+      color: rgba(245, 241, 230, 0.62);
+      line-height: 1.55;
+    }
+    .slide-card .layout-tag {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      text-transform: uppercase;
+      color: #4C8577;
+      margin-top: 10px;
+      display: block;
+    }
+    @keyframes rise {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .download-panel {
+      margin-top: 32px;
+      background: #1B2531;
+      border: 1px solid rgba(239, 232, 216, 0.14);
+      border-radius: 6px;
+      padding: 22px 24px;
+      display: none;
+    }
+    .download-panel.show {
+      display: block;
+    }
+    .download-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+    a.manual-link {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12px;
+      color: #F2B93B;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+    footer {
+      margin-top: 70px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(239, 232, 216, 0.14);
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      color: rgba(245, 241, 230, 0.5);
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .slide-card {
+        animation: none;
+        opacity: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="eyebrow">Deckhand</div>
+    <h1>Answer a few questions.<br />Get a <em>branded</em> deck.</h1>
+    <p class="sub">Fill in short fields instead of writing a brief. Add your logo and photos if you want them — if you don't, Deckhand generates matching visuals for every slide automatically. Pick a look, and get a real .pptx file.</p>
+
+    <div class="steps">
+      <div class="step-pill active" data-step="1">1. Content</div>
+      <div class="step-pill" data-step="2">2. Branding</div>
+      <div class="step-pill" data-step="3">3. Template</div>
+      <div class="step-pill" data-step="4">4. Build</div>
+    </div>
+
+    <!-- STEP 1 -->
+    <div class="panel active" id="panel-1">
+      <h2>What's the presentation about?</h2>
+      <p class="hint">Short answers work fine — Deckhand fills in the rest.</p>
+
+      <div class="field">
+        <label>Anthropic API Key <span class="opt">optional — leave empty to use built-in offline generator</span></label>
+        <input type="password" id="apiKey" placeholder="sk-ant-api..." autocomplete="off" />
+      </div>
+
+      <div class="field">
+        <label>Topic</label>
+        <input type="text" id="topic" placeholder="e.g. Banquet service workflow & VIP standard operations" />
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>Audience <span class="opt">optional</span></label>
+          <input type="text" id="audience" placeholder="e.g. Banquet operations team" />
+        </div>
+        <div class="field">
+          <label>Slide count</label>
+          <select id="slideCount">
+            <option value="5">5</option>
+            <option value="8" selected>8</option>
+            <option value="10">10</option>
+            <option value="12">12</option>
+          </select>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>Tone</label>
+          <select id="tone">
+            <option value="clear and professional" selected>Professional</option>
+            <option value="warm and conversational">Conversational</option>
+            <option value="punchy and persuasive">Persuasive</option>
+            <option value="simple and educational">Educational</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Layout Variety Strategy</label>
+          <select id="layoutStrategy">
+            <option value="dynamic" selected>Dynamic Mixed Layouts (Recommended)</option>
+            <option value="split">Split Visual & Text</option>
+            <option value="cards">Structured Callout Cards</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Key points to include <span class="opt">optional, one per line</span></label>
+        <textarea id="keypoints" placeholder="e.g.&#10;Pre-event briefing & station assignments&#10;Beverage stock inventory & temperature checks&#10;VIP table presentation and prompt guest clearance"></textarea>
+      </div>
+      <div class="nav-row">
+        <span></span>
+        <button class="build" onclick="goStep(2)">Next: Branding</button>
+      </div>
+    </div>
+
+    <!-- STEP 2 -->
+    <div class="panel" id="panel-2">
+      <h2>Add your logo and images</h2>
+      <p class="hint">Everything here stays in your browser for this session only — nothing is uploaded anywhere. Both are optional.</p>
+      <div class="field">
+        <label>Logo</label>
+        <div class="upload-box">
+          <input type="file" id="logoInput" accept="image/*" />
+          <div class="lbl" id="logoLbl">Click or drop a logo image (placed top-right on every slide)</div>
+        </div>
+        <div class="thumbs" id="logoThumb"></div>
+      </div>
+      <div class="field">
+        <label>Slide images <span class="opt">optional, up to 6</span></label>
+        <div class="upload-box">
+          <input type="file" id="imgInput" accept="image/*" multiple />
+          <div class="lbl">Click or drop photos — positioned dynamically across content slides</div>
+        </div>
+        <div class="thumbs" id="imgThumbs"></div>
+        <label class="checkline"><input type="checkbox" id="autoVisuals" checked /> If a slide has no photo, generate a matching visual automatically</label>
+      </div>
+      <div class="nav-row">
+        <button class="ghost" onclick="goStep(1)">Back</button>
+        <button class="build" onclick="goStep(3)">Next: Template</button>
+      </div>
+    </div>
+
+    <!-- STEP 3 -->
+    <div class="panel" id="panel-3">
+      <h2>Choose a look</h2>
+      <p class="hint">This sets the colors, type, layout — and the palette used for auto-generated visuals.</p>
+      <div class="tpl-grid" id="tplGrid"></div>
+      <div class="nav-row">
+        <button class="ghost" onclick="goStep(2)">Back</button>
+        <button class="build" onclick="goStep(4)">Next: Build</button>
+      </div>
+    </div>
+
+    <!-- STEP 4 -->
+    <div class="panel" id="panel-4">
+      <h2>Ready to build</h2>
+      <p class="hint" id="summary"></p>
+      <div class="nav-row">
+        <button class="ghost" onclick="goStep(3)">Back</button>
+        <button class="build" id="buildBtn">Build deck</button>
+      </div>
+      <div class="status" id="status"></div>
+    </div>
+
+    <!-- slide preview -->
+    <div class="stack" id="stack"></div>
+
+    <!-- download -->
+    <div class="download-panel" id="downloadPanel">
+      <h2 style="font-family:'Fraunces',serif;font-weight:500;font-size:18px;margin:0;">Your deck is ready</h2>
+      <p class="hint" style="margin:6px 0 0;" id="dlHint"></p>
+      <div class="download-row">
+        <button class="build" id="downloadBtn">Download .pptx</button>
+        <a href="#" id="manualLink" class="manual-link" target="_blank" style="display:none;">Didn't download? Tap here to open it</a>
+      </div>
+    </div>
+
+    <footer>Deckhand — presentation generator · client-side export enabled</footer>
+  </div>
+
+  <script>
+    // ---------- TEMPLATES ----------
+    const TEMPLATES = [{
+      id: 'ink',
+      name: 'Ink & Paper',
+      desc: 'Dark title, warm paper content, amber accent.',
+      swatch: ['#121A24', '#EFE8D8', '#F2B93B'],
+      titleBg: '121A24',
+      bodyBg: 'FFFFFF',
+      cardBg: 'F7F4EE',
+      accent: 'F2B93B',
+      accent2: '4C8577',
+      titleText: 'F5F1E6',
+      bodyTitleText: '121A24',
+      bodyText: '2B3542',
+      headFont: 'Georgia',
+      bodyFont: 'Calibri'
+    }, {
+      id: 'slate',
+      name: 'Slate Blueprint',
+      desc: 'Deep navy throughout, cyan accent, technical feel.',
+      swatch: ['#0E1B2B', '#16283C', '#5FD0C0'],
+      titleBg: '0E1B2B',
+      bodyBg: '0E1B2B',
+      cardBg: '16283C',
+      accent: '5FD0C0',
+      accent2: '3E5C73',
+      titleText: 'E7EEF3',
+      bodyTitleText: 'E7EEF3',
+      bodyText: 'B7C6D4',
+      headFont: 'Consolas',
+      bodyFont: 'Calibri'
+    }, {
+      id: 'nordic',
+      name: 'Nordic Crisp',
+      desc: 'Clean ice white, deep slate headings, bright blue rules.',
+      swatch: ['#F8F9FA', '#1E293B', '#0EA5E9'],
+      titleBg: '1E293B',
+      bodyBg: 'F8F9FA',
+      cardBg: 'EDF2F7',
+      accent: '0EA5E9',
+      accent2: '64748B',
+      titleText: 'FFFFFF',
+      bodyTitleText: '0F172A',
+      bodyText: '334155',
+      headFont: 'Arial',
+      bodyFont: 'Calibri'
+    }, {
+      id: 'emerald',
+      name: 'Emerald Luxe',
+      desc: 'Deep pine green, mint highlights, crisp white body.',
+      swatch: ['#064E3B', '#ECFDF5', '#10B981'],
+      titleBg: '064E3B',
+      bodyBg: 'FFFFFF',
+      cardBg: 'ECFDF5',
+      accent: '10B981',
+      accent2: '047857',
+      titleText: 'ECFDF5',
+      bodyTitleText: '064E3B',
+      bodyText: '1F2937',
+      headFont: 'Georgia',
+      bodyFont: 'Calibri'
+    }, {
+      id: 'sunrise',
+      name: 'Warm Sunrise',
+      desc: 'Cream background, burnt-orange accent, editorial serif.',
+      swatch: ['#FBF4E7', '#F0DCC0', '#C9622B'],
+      titleBg: 'FBF4E7',
+      bodyBg: 'FFFFFF',
+      cardBg: 'FDF8F0',
+      accent: 'C9622B',
+      accent2: '8FA27A',
+      titleText: '2B2018',
+      bodyTitleText: '2B2018',
+      bodyText: '4A3F32',
+      headFont: 'Georgia',
+      bodyFont: 'Calibri'
+    }, {
+      id: 'cyber',
+      name: 'Cyberpunk Dark',
+      desc: 'Near-black base, electric violet and neon teal accents.',
+      swatch: ['#0F172A', '#1E293B', '#A855F7'],
+      titleBg: '0F172A',
+      bodyBg: '0F172A',
+      cardBg: '1E293B',
+      accent: 'A855F7',
+      accent2: '06B6D4',
+      titleText: 'F8FAFC',
+      bodyTitleText: 'F8FAFC',
+      bodyText: 'CBD5E1',
+      headFont: 'Consolas',
+      bodyFont: 'Calibri'
+    }, {
+      id: 'terracotta',
+      name: 'Terracotta Earth',
+      desc: 'Warm soil brown, amber highlights, organic aesthetic.',
+      swatch: ['#451A03', '#FEF3C7', '#F97316'],
+      titleBg: '451A03',
+      bodyBg: 'FFFBEB',
+      cardBg: 'FEF3C7',
+      accent: 'F97316',
+      accent2: '78350F',
+      titleText: 'FEF3C7',
+      bodyTitleText: '451A03',
+      bodyText: '78350F',
+      headFont: 'Georgia',
+      bodyFont: 'Calibri'
+    }, {
+      id: 'minimal',
+      name: 'Minimal Studio',
+      desc: 'White space, black type, one red rule for emphasis.',
+      swatch: ['#FFFFFF', '#F2F2F2', '#E63946'],
+      titleBg: 'FFFFFF',
+      bodyBg: 'FFFFFF',
+      cardBg: 'F8F8F8',
+      accent: 'E63946',
+      accent2: 'CCCCCC',
+      titleText: '111111',
+      bodyTitleText: '111111',
+      bodyText: '333333',
+      headFont: 'Arial',
+      bodyFont: 'Arial'
+    }];
+
+    let selectedTemplate = TEMPLATES[0];
+    let logoData = null;
+    let imagesData = [];
+    let currentSlides = null;
+    let currentTitle = 'Presentation';
+
+    // load saved key
+    const savedKey = localStorage.getItem('deckhand_api_key');
+    if (savedKey) document.getElementById('apiKey').value = savedKey;
+    document.getElementById('apiKey').addEventListener('change', (e) => {
+      localStorage.setItem('deckhand_api_key', e.target.value.trim());
+    });
+
+    // render template cards
+    const tplGrid = document.getElementById('tplGrid');
+    TEMPLATES.forEach(t => {
+      const el = document.createElement('div');
+      el.className = 'tpl-card' + (t.id === selectedTemplate.id ? ' selected' : '');
+      el.innerHTML = `
+          <div class="tpl-swatch">${t.swatch.map(c => `<span style="background:${c}"></span>`).join('')}</div>
+          <div class="tpl-name">${t.name}</div>
+          <div class="tpl-desc">${t.desc}</div>
+        `;
+      el.addEventListener('click', () => {
+        selectedTemplate = t;
+        document.querySelectorAll('.tpl-card').forEach(c => c.classList.remove('selected'));
+        el.classList.add('selected');
+      });
+      tplGrid.appendChild(el);
+    });
+
+    // ---------- STEPPER ----------
+    function goStep(n) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.getElementById('panel-' + n).classList.add('active');
+      document.querySelectorAll('.step-pill').forEach(p => {
+        const s = parseInt(p.dataset.step, 10);
+        p.classList.toggle('active', s === n);
+        p.classList.toggle('done', s < n);
+      });
+      if (n === 4) updateSummary();
+    }
+    document.querySelectorAll('.step-pill').forEach(p => p.addEventListener('click', () => goStep(parseInt(p.dataset.step, 10))));
+
+    function updateSummary() {
+      const topic = document.getElementById('topic').value.trim() || '(no topic yet)';
+      const n = document.getElementById('slideCount').value;
+      const hasKey = !!document.getElementById('apiKey').value.trim();
+      document.getElementById('summary').textContent =
+        `"${topic}" · ${n} slides · ${selectedTemplate.name} · ${hasKey ? 'Live AI Mode' : 'Offline Mode'} · ${logoData ? 1 : 0} logo · ${imagesData.length} uploaded image(s)`;
+    }
+
+    // ---------- UPLOADS ----------
+    document.getElementById('logoInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        logoData = { dataUrl: reader.result };
+        document.getElementById('logoThumb').innerHTML = `<div class="logo-thumb"><img src="${reader.result}"/></div>`;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('imgInput').addEventListener('change', (e) => {
+      const files = Array.from(e.target.files || []).slice(0, 6 - imagesData.length);
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = () => { imagesData.push({ dataUrl: reader.result });
+          renderImgThumbs(); };
+        reader.readAsDataURL(file);
+      });
+    });
+
+    function renderImgThumbs() {
+      const box = document.getElementById('imgThumbs');
+      box.innerHTML = '';
+      imagesData.forEach((img, i) => {
+        const t = document.createElement('div');
+        t.className = 'thumb';
+        t.innerHTML = `<img src="${img.dataUrl}"/><button class="rm" data-i="${i}">×</button>`;
+        box.appendChild(t);
+      });
+      box.querySelectorAll('.rm').forEach(btn => btn.addEventListener('click', (e) => {
+        imagesData.splice(parseInt(e.target.dataset.i, 10), 1);
+        renderImgThumbs();
+      }));
+    }
+
+    // ---------- VISUAL GENERATOR ----------
+    function hashSeed(str) {
+      let h = 0;
+      for (let i = 0; i < str.length; i++) { h = (h * 31 + str.charCodeAt(i)) | 0; }
+      return Math.abs(h);
+    }
+
+    function hexToRgb(hex) {
+      const v = parseInt(hex, 16);
+      return { r: (v >> 16) & 255, g: (v >> 8) & 255, b: v & 255 };
+    }
+
+    function makeAutoVisual(t, seedStr) {
+      const size = 900;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const bg = hexToRgb(t.bodyBg === 'FFFFFF' || t.bodyBg === 'F8F9FA' ? 'F4F1EA' : t.bodyBg);
+      ctx.fillStyle = `rgb(${bg.r},${bg.g},${bg.b})`;
+      ctx.fillRect(0, 0, size, size);
+
+      const seed = hashSeed(seedStr);
+      const accent = hexToRgb(t.accent);
+      const accent2 = hexToRgb(t.accent2 || t.accent);
+      const rnd = (n) => {
+        const x = Math.sin(seed * (n + 1) * 12.9898) * 43758.5453;
+        return x - Math.floor(x);
+      };
+
+      for (let i = 0; i < 5; i++) {
+        const cx = size * (0.2 + rnd(i) * 0.6);
+        const cy = size * (0.2 + rnd(i + 5) * 0.6);
+        const r = size * (0.1 + rnd(i + 10) * 0.25);
+        const col = i % 2 === 0 ? accent : accent2;
+        ctx.beginPath();
+        ctx.strokeStyle = `rgba(${col.r},${col.g},${col.b},${0.35 + rnd(i + 2) * 0.35})`;
+        ctx.lineWidth = 8 + rnd(i + 3) * 20;
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      for (let i = 0; i < 6; i++) {
+        const cx = size * rnd(i + 20);
+        const cy = size * rnd(i + 30);
+        const r = size * (0.01 + rnd(i + 40) * 0.02);
+        const col = i % 2 === 0 ? accent2 : accent;
+        ctx.beginPath();
+        ctx.fillStyle = `rgba(${col.r},${col.g},${col.b},0.7)`;
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.save();
+      ctx.translate(size * 0.5, size * 0.5);
+      ctx.rotate(-0.4);
+      ctx.fillStyle = `rgba(${accent.r},${accent.g},${accent.b},0.85)`;
+      ctx.fillRect(-size * 0.5, -size * 0.02, size, size * 0.035);
+      ctx.restore();
+
+      return canvas.toDataURL('image/png');
+    }
+
+    // ---------- OFFLINE FALLBACK ----------
+    function generateOfflineDeck(topic, slideCount, keypointsStr) {
+      const points = keypointsStr.split('\n').map(p => p.trim()).filter(Boolean);
+      const slides = [];
+
+      slides.push({
+        title: topic,
+        layout: 'hero',
+        bullets: [
+          "Executive overview & strategic roadmap",
+          "Key performance standards and operational focus",
+          "Actionable takeaways for the team"
+        ],
+        notes: `Welcome everyone. Today we are walking through ${topic}.`
+      });
+
+      const sampleThemes = [
+        { t: "Current Landscape & Context", b: ["Market demands requiring swift adaptation", "Core operational priorities for the quarter",
+            "Aligning team execution with quality targets"
+          ] },
+        { t: "Key Operational Standards", b: ["Standardizing preparation workflows", "Ensuring consistency across all shifts",
+            "Clear responsibility matrices for senior staff"
+          ] },
+        { t: "Process Execution & Workflow", b: ["Step 1: Thorough pre-briefing & setup", "Step 2: Active execution and monitoring",
+            "Step 3: Debriefing and continuous refinement"
+          ] },
+        { t: "Quality Assurance & Guest Impact", b: ["Monitoring service touchpoints closely", "Eliminating friction points in real-time",
+            "Gathering immediate feedback for improvements"
+          ] },
+        { t: "Resource Management & Logistics", b: ["Optimizing inventory and supply readiness", "Reducing waste through accurate forecasting",
+            "Maintaining clear communication channels"
+          ] },
+        { t: "Team Coordination & Leadership", b: ["Empowering supervisors to lead on the floor", "Cross-training staff for peak volume hours",
+            "Recognizing exemplary performance daily"
+          ] },
+        { t: "Next Steps & Action Plan", b: ["Immediate rollout of updated guidelines", "Scheduled check-ins at 30 and 60 days",
+            "Open Q&A and final team alignment"
+          ] }
+      ];
+
+      for (let i = 1; i < slideCount; i++) {
+        const themeIdx = (i - 1) % sampleThemes.length;
+        const theme = sampleThemes[themeIdx];
+        let customPoint = points[i - 1] ? points[i - 1] : null;
+        let bullets = [...theme.b];
+        if (customPoint) { bullets[0] = customPoint; }
+        const layouts = ['split_right', 'split_left', 'cards', 'callout'];
+        const layout = layouts[i % layouts.length];
+        slides.push({
+          title: theme.t,
+          layout: layout,
+          bullets: bullets,
+          notes: `On slide ${i+1}, emphasize ${bullets[0].toLowerCase()}.`
+        });
+      }
+      return { deckTitle: topic, slides: slides };
+    }
+
+    // ---------- BUILD LOGIC ----------
+    const buildBtn = document.getElementById('buildBtn');
+    const statusEl = document.getElementById('status');
+    const stackEl = document.getElementById('stack');
+    const downloadPanel = document.getElementById('downloadPanel');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const manualLink = document.getElementById('manualLink');
+    const dlHint = document.getElementById('dlHint');
+
+    function setStatus(msg, cls) {
+      statusEl.textContent = msg || '';
+      statusEl.className = 'status' + (cls ? ' ' + cls : '');
+    }
+
+    async function buildDeck() {
+      const topic = document.getElementById('topic').value.trim();
+      if (!topic) { setStatus('Add a topic in step 1 first.', 'err');
+        goStep(1); return; }
+      const apiKey = document.getElementById('apiKey').value.trim();
+      const audience = document.getElementById('audience').value.trim();
+      const slideCount = parseInt(document.getElementById('slideCount').value, 10);
+      const tone = document.getElementById('tone').value;
+      const keypoints = document.getElementById('keypoints').value.trim();
+
+      buildBtn.disabled = true;
+      stackEl.innerHTML = '';
+      downloadPanel.classList.remove('show');
+      manualLink.style.display = 'none';
+
+      if (!apiKey) {
+        setStatus('No API key provided — generating presentation outline using built-in offline engine…', 'ok');
+        setTimeout(() => {
+          const offline = generateOfflineDeck(topic, slideCount, keypoints);
+          currentSlides = offline.slides;
+          currentTitle = offline.deckTitle;
+          finishBuild('Drafted using built-in offline engine.');
+        }, 400);
+        return;
+      }
+
+      setStatus('Drafting outline with Claude AI…');
+      const sys = `You write presentation content. Return ONLY valid JSON, no markdown fences, no preamble, matching exactly this shape:
+  {"deckTitle":"string","slides":[{"title":"string","layout":"split_right|split_left|cards|callout","bullets":["string","string","string"],"notes":"string"}]}
+  Rules:
+  - Exactly ${slideCount} slides.
+  - Tone: ${tone}.
+  ${audience ? `- Written for this audience: ${audience}.` : ''}
+  - Each slide: 3-4 short crisp bullets (max ~12 words each).
+  - layout choices: mix between 'split_right', 'split_left', 'cards', 'callout' for variety.
+  - notes: one or two sentences a presenter could say aloud for that slide.
+  - Content must be concrete and specific to the topic, not generic filler.
+  ${keypoints ? `- Make sure these specific points are covered somewhere in the deck:\n${keypoints}` : ''}`;
+
+      try {
+        const resp = await fetch("https://api.anthropic.com/v1/messages", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-api-key": apiKey,
+            "anthropic-version": "2023-06-01",
+            "dangerously-allow-browser": "true"
+          },
+          body: JSON.stringify({
+            model: "claude-3-7-sonnet-20250219",
+            max_tokens: 2500,
+            system: sys,
+            messages: [{ role: "user", content: `Topic: ${topic}` }]
+          })
+        });
+
+        if (!resp.ok) {
+          const errData = await resp.json().catch(() => ({}));
+          throw new Error(errData.error?.message || `API HTTP ${resp.status}`);
+        }
+
+        const data = await resp.json();
+        const text = (data.content || []).map(b => b.text || '').join('').trim();
+        const clean = text.replace(/^```json\s*/i, '').replace(/^```\s*/, '').replace(/```\s*$/, '').trim();
+        const parsed = JSON.parse(clean);
+
+        currentSlides = parsed.slides || [];
+        currentTitle = parsed.deckTitle || topic.slice(0, 60);
+        if (!currentSlides.length) { throw new Error('No slides returned'); }
+
+        finishBuild('Drafted live with Claude AI.');
+
+      } catch (err) {
+        console.warn("API Call Error, switching to fallback:", err);
+        setStatus(`API error (${err.message}). Falling back to built-in generator…`, 'err');
+        setTimeout(() => {
+          const offline = generateOfflineDeck(topic, slideCount, keypoints);
+          currentSlides = offline.slides;
+          currentTitle = offline.deckTitle;
+          finishBuild('Drafted using offline fallback.');
+        }, 600);
+      }
+    }
+
+    function finishBuild(infoMsg) {
+      setStatus(`Drafted ${currentSlides.length} slides for "${currentTitle}". ${infoMsg}`, 'ok');
+      renderStack(currentSlides);
+      downloadPanel.classList.add('show');
+      dlHint.textContent = `${currentSlides.length} slides · ${selectedTemplate.name} · ready to export`;
+      buildBtn.disabled = false;
+    }
+
+    function renderStack(slides) {
+      stackEl.innerHTML = '';
+      slides.forEach((s, i) => {
+        const card = document.createElement('div');
+        card.className = 'slide-card';
+        card.style.animationDelay = (i * 0.05) + 's';
+        const bullets = (s.bullets || []).map(b => `<li>${escapeHtml(b)}</li>`).join('');
+        const layoutTag = s.layout ? `<span class="layout-tag">Layout: ${s.layout.replace('_', ' ')}</span>` : '';
+        card.innerHTML =
+          `<div class="num">${String(i+1).padStart(2,'0')}</div><h3>${escapeHtml(s.title || '')}</h3><ul>${bullets}</ul>${layoutTag}`;
+        stackEl.appendChild(card);
+      });
+    }
+
+    function escapeHtml(str) { const d = document.createElement('div');
+      d.textContent = str; return d.innerHTML; }
+
+    function addLogoToSlide(slide) {
+      if (!logoData) return;
+      slide.addImage({ data: logoData.dataUrl, x: 8.6, y: 0.25, w: 0.9, h: 0.5, sizing: { type: 'contain', w: 0.9, h: 0.5 } });
+    }
+
+    // ---------- PPTX BUILDER ----------
+    async function buildPptxBlob() {
+      const t = selectedTemplate;
+      const autoVisuals = document.getElementById('autoVisuals').checked;
+      const pptx = new PptxGenJS();
+      pptx.defineLayout({ name: 'WIDE_16_9', width: 10.0, height: 5.625 });
+      pptx.layout = 'WIDE_16_9';
+
+      // title slide
+      const titleSlide = pptx.addSlide();
+      titleSlide.background = { color: t.titleBg };
+      titleSlide.addShape(pptx.shapes.RECTANGLE, { x: 0.8, y: 2.5, w: 1.2, h: 0.06, fill: { color: t.accent } });
+      titleSlide.addText(currentTitle, { x: 0.8, y: 1.5, w: 8.4, h: 1.4, fontSize: 32, bold: true, color: t.titleText,
+        fontFace: t.headFont, lineSpacingMultiple: 1.1 });
+      titleSlide.addText('Prepared with Deckhand Presentation Engine', { x: 0.8, y: 2.7, w: 8.4, h: 0.4, fontSize: 13,
+        color: t.accent, fontFace: t.bodyFont });
+      addLogoToSlide(titleSlide);
+
+      // content slides
+      currentSlides.forEach((s, idx) => {
+        const slide = pptx.addSlide();
+        slide.background = { color: t.bodyBg };
+        addLogoToSlide(slide);
+
+        let img = null;
+        if (imagesData.length) { img = imagesData[idx % imagesData.length]; } else if (autoVisuals) { img = { dataUrl:
+            makeAutoVisual(t, currentTitle + '-' + idx + '-' + (s.title || '')) }; }
+
+        const layoutType = s.layout || (idx % 2 === 0 ? 'split_right' : 'split_left');
+
+        slide.addShape(pptx.shapes.RECTANGLE, { x: 0.6, y: 0.45, w: 0.8, h: 0.04, fill: { color: t.accent } });
+        slide.addText(s.title || '', { x: 0.6, y: 0.55, w: 8.8, h: 0.7, fontSize: 22, bold: true, color: t.bodyTitleText,
+          fontFace: t.headFont });
+
+        if (layoutType === 'split_left' && img) {
+          slide.addImage({ data: img.dataUrl, x: 0.6, y: 1.4, w: 3.3, h: 3.4, sizing: { type: 'cover', w: 3.3, h: 3.4 } });
+          const bulletText = (s.bullets || []).map(b => ({ text: b, options: { bullet: { code: '2022', color: t.accent },
+              breakLine: true } }));
+          slide.addText(bulletText, { x: 4.2, y: 1.5, w: 5.2, h: 3.3, fontSize: 15, color: t.bodyText, fontFace: t.bodyFont,
+            lineSpacingMultiple: 1.35 });
+        } else if (layoutType === 'cards') {
+          const bullets = s.bullets || [];
+          const cardWidth = 2.7;
+          bullets.slice(0, 3).forEach((b, bIdx) => {
+            const xPos = 0.6 + (bIdx * 3.0);
+            slide.addShape(pptx.shapes.RECTANGLE, { x: xPos, y: 1.5, w: cardWidth, h: 3.3, fill: { color: t.cardBg ||
+                  'F7F4EE' }, line: { color: t.accent2 || t.accent, width: 1 } });
+            slide.addText(`0${bIdx+1}`, { x: xPos + 0.2, y: 1.7, w: 2.0, h: 0.4, fontSize: 18, bold: true, color: t.accent,
+              fontFace: t.headFont });
+            slide.addText(b, { x: xPos + 0.2, y: 2.2, w: cardWidth - 0.4, h: 2.4, fontSize: 14, color: t.bodyText,
+              fontFace: t.bodyFont, lineSpacingMultiple: 1.2 });
+          });
+        } else if (layoutType === 'callout') {
+          slide.addShape(pptx.shapes.RECTANGLE, { x: 0.6, y: 1.4, w: 8.8, h: 1.0, fill: { color: t.cardBg || 'F7F4EE' } });
+          slide.addText(s.bullets[0] || '', { x: 0.8, y: 1.5, w: 8.4, h: 0.8, fontSize: 16, bold: true, color: t.accent,
+            fontFace: t.headFont });
+          const remainingBullets = (s.bullets || []).slice(1).map(b => ({ text: b, options: { bullet: { code: '2022',
+                  color: t.accent }, breakLine: true } }));
+          if (remainingBullets.length) {
+            slide.addText(remainingBullets, { x: 0.6, y: 2.6, w: 5.4, h: 2.3, fontSize: 14, color: t.bodyText,
+              fontFace: t.bodyFont, lineSpacingMultiple: 1.3 });
+          }
+          if (img) {
+            slide.addImage({ data: img.dataUrl, x: 6.3, y: 2.6, w: 3.1, h: 2.3, sizing: { type: 'cover', w: 3.1, h: 2.3 } });
+          }
+        } else {
+          const textW = img ? 5.4 : 8.8;
+          const bulletText = (s.bullets || []).map(b => ({ text: b, options: { bullet: { code: '2022', color: t.accent },
+              breakLine: true } }));
+          slide.addText(bulletText, { x: 0.6, y: 1.5, w: textW, h: 3.4, fontSize: 15, color: t.bodyText, fontFace: t.bodyFont,
+            lineSpacingMultiple: 1.35 });
+          if (img) {
+            slide.addImage({ data: img.dataUrl, x: 6.3, y: 1.4, w: 3.1, h: 3.4, sizing: { type: 'cover', w: 3.1, h: 3.4 } });
+          }
+        }
+        if (s.notes) { slide.addNotes(s.notes); }
+      });
+
+      return await pptx.write({ outputType: 'blob' });
+    }
+
+    async function downloadPptx() {
+      if (!currentSlides) return;
+      downloadBtn.disabled = true;
+      const originalLabel = downloadBtn.textContent;
+      downloadBtn.textContent = 'Preparing file…';
+      try {
+        const blob = await buildPptxBlob();
+        const filename = (currentTitle || 'presentation').replace(/[^a-z0-9\-_ ]/gi, '').trim().slice(0, 60) ||
+          'presentation';
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${filename}.pptx`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        manualLink.href = url;
+        manualLink.download = `${filename}.pptx`;
+        manualLink.style.display = 'inline';
+        setStatus('PowerPoint file generated successfully! If download did not auto-start, click the link above.', 'ok');
+      } catch (err) {
+        console.error(err);
+        setStatus('Could not generate PPTX file — please try again.', 'err');
+      } finally {
+        downloadBtn.disabled = false;
+        downloadBtn.textContent = originalLabel;
+      }
+    }
+
+    buildBtn.addEventListener('click', buildDeck);
+    downloadBtn.addEventListener('click', downloadPptx);
+  </script>
+</body>
+</html>
